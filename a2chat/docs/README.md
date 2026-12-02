@@ -4,7 +4,7 @@ Native **ProDOS 8** chat client for an enhanced **Apple IIe** or **Apple IIc** w
 
 **Using it on the Apple:** [USERGUIDE.md](USERGUIDE.md) (hardware, disk install, config, commands, saving files, troubleshooting).
 
-**CoGS card:** [COGS.md](COGS.md) (setup, differences from Uthernet II, streaming caveat).
+**CoGS card:** [COGS.md](COGS.md) (setup, differences from Uthernet II, streaming).
 
 **Performance and measured runs:** [PERFORMANCE.md](PERFORMANCE.md).
 
@@ -28,7 +28,7 @@ One binary drives either card. At startup A2CHAT looks for a CoGS card first (ID
 - Any slot of a IIe or IIgs; the scan goes from slot 7 down. `SLOT=` overrides it.
 - The card does DHCP, DNS and TCP, so `IP=` / `GATEWAY=` / `NETMASK=` are ignored and `HOST=` may be a hostname. Set addressing and the timezone on the card's own config screen.
 - With no ProDOS or MegaFlash clock, the time comes from the card.
-- Replies default to `STREAM=0` until the card's flow-control firmware fix is out; see [COGS.md](COGS.md).
+- Replies default to `STREAM=0`. On card release 1.51 or later, set `STREAM=1` to stream them; older firmware loses data when streaming. See [COGS.md](COGS.md).
 
 **Both:** 65C02, 80-column firmware, ProDOS 8. 128K required for aux POST/answer staging.
 

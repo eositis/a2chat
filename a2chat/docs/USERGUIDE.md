@@ -92,7 +92,7 @@ Lines are `KEY=value`. Unknown keys are ignored.
 | `MAXHIST` | Bytes of `A2CHAT.LOG` sent with each chat POST |
 | `MAXREAD` / `MAXWRITE` | Size caps for file tools |
 | `HISTCAP` | Compact the log when it grows past this |
-| `STREAM` | `1` shows the reply word by word as the model writes it. `0` waits and shows the whole reply at once, which sends far less data. Default `1`, or `0` on the CoGS build. |
+| `STREAM` | `1` shows the reply word by word as the model writes it. `0` waits and shows the whole reply at once, which sends far less data. Default `1`, or `0` with a CoGS card; set `1` on CoGS release 1.51 or later. |
 
 `/config` saves host, port, model, slot, and stream into `A2CHAT.CFG` and updates the title bar at once. If you change slot or IP, quit and run A2CHAT again so Ethernet re-inits.
 
