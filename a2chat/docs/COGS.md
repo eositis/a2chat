@@ -13,29 +13,35 @@ otherwise the Uthernet II driver `A2CHAT.UTH`. A plain `make` builds both
 | DHCP / static IP | IP65 on the Apple, `IP=` `GATEWAY=` `NETMASK=` | done by the card; set it on the card's own config screen. `IP=` is ignored |
 | DNS | none, `HOST=` must be a dotted IPv4 address | the card resolves names, so `HOST=` may be a hostname (31 chars max) |
 | TCP | W5100 socket, driven register by register | card socket 0, via `CONNECT` / `SEND` / `CLOSE` frames |
-| Replies | streamed word by word (`STREAM=1`) | whole reply at once (`STREAM=0`); see below |
+| Replies | streamed word by word (`STREAM=1`) | whole reply at once (`STREAM=0`) by default; streamed on card release 1.51 or later with `STREAM=1`. See below |
 | Clock | ProDOS or MegaFlash clock, if any | the same, else the card's `LOCALTIME` (internet time plus the card's timezone offset); also sets the ProDOS date |
 | Slot detection | W5100 retransmit-register probe | CoGS ID register (`$C0n5 = $A2`), slots 7..1, Disk II slots skipped. `SLOT=` still overrides |
 
 On startup A2CHAT waits up to about 20 seconds for the card to report a
 network link (`NETINFO` link state 2), then shows the card's IP address.
 
-## Why replies are not streamed
+## Streaming replies
 
 The card is supposed to buffer up to 16 KB per socket and apply TCP flow
-control when the Apple reads slowly (reference 4.5.2). In testing on
-firmware current in October 2026, it instead dropped socket data whenever
-its 16 KB card-to-host FIFO filled, with no ERROR event. A streamed Ollama
-reply is about 140 bytes of JSON per word, plus any hidden reasoning (gpt-oss
-streams it even with `"think":false`), and the Apple parses it at roughly
-3 KB/s, so long replies filled the FIFO and arrived with whole chunks missing.
+control when the Apple reads slowly (reference 4.5.2). Before CoGS release
+1.51 it instead dropped socket data whenever its 16 KB card-to-host FIFO
+filled, with no ERROR event. A streamed Ollama reply is about 140 bytes of
+JSON per word, plus any hidden reasoning (gpt-oss streams it even with
+`"think":false`), and the Apple parses it at roughly 3 KB/s, so long replies
+filled the FIFO and arrived with whole chunks missing.
 
-With a CoGS card, A2CHAT therefore defaults to `STREAM=0`: Ollama sends one JSON
-object when the reply is finished, typically a few KB. Set `STREAM=1` in
-`A2CHAT.CFG` once the card's firmware applies flow control as documented.
-If a reply had card errors, resyncs or dropped data, or filled the FIFO,
-A2CHAT prints a one-line summary after it and warns that the reply
-may be damaged. A clean reply prints nothing extra.
+Release 1.51 fixes this: the card holds off the sender instead. On a //e
+with 1.51 in December 2026 and `STREAM=1`, `gpt-oss:20b` streamed the numbers
+1 to 400 (about 130 KB of JSON, eight times the FIFO) and every number
+arrived in order, with no card errors. On 1.51 or later, set `STREAM=1` in
+`A2CHAT.CFG` (or with `/config`) to see replies word by word.
+
+With a CoGS card A2CHAT still defaults to `STREAM=0`, because it can't tell
+which firmware the card runs and older cards lose data when streaming:
+Ollama then sends one JSON object when the reply is finished, typically a
+few KB. If a reply had card errors, resyncs or dropped data, or filled the
+FIFO, A2CHAT prints a one-line summary after it and warns that the reply may
+be damaged. A clean reply prints nothing extra.
 
 ## Files
 
@@ -58,7 +64,7 @@ frames, one in flight at a time, each confirmed by `SEND_ACK`.
 
 - Tested on a real CoGS card in October 2026 with `gpt-oss:20b` and
   `STREAM=0`: short and long replies arrive intact. Streaming loses data on
-  long replies until the card's flow control is fixed (see above).
+  long replies before card release 1.51, and works on 1.51 (see above).
 - Run A2CHAT from a local disk rather than from a CoGS network disk. The
   card's ProDOS driver shares the same FIFO; A2CHAT does no disk I/O while
   a connection is open, but booting from a local volume avoids the
