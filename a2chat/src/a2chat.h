@@ -197,6 +197,10 @@ unsigned char aux_present(void);
 #ifndef A2CHAT_HOST
 unsigned char __fastcall__ p8_prefix(char *dst);
 unsigned char __fastcall__ p8_set_txt(char *path);
+/* fopen that tries again when the disk returns $27 (I/O error). */
+FILE *p8_fopen(const char *path, const char *mode);
+#else
+#define p8_fopen fopen
 #endif
 void __fastcall__ aux_write(unsigned off, const unsigned char *src, unsigned n);
 void __fastcall__ aux_read(unsigned off, unsigned char *dst, unsigned n);

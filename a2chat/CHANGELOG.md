@@ -9,6 +9,7 @@ Changes since 1.3 (8 October 2026, build B69).
 - New CoGS network card build (`make COGS=1`); see [docs/COGS.md](docs/COGS.md). The card does DHCP and DNS, so `HOST=` may be a hostname. Tested on a real CoGS card.
 - A W5100 connect to an address that never answers now gives up after about 30 seconds, as 1.3 intended. With 149 retries it took about 15 minutes per try, so startup hung for most of an hour when `HOST=` was unreachable. Ctrl-C still stops it at once.
 - New `STREAM=` setting: 1 shows replies word by word, 0 waits for the whole reply. The default is 1 on Uthernet II and 0 on CoGS, whose firmware before release 1.51 drops data on long streamed replies. On CoGS 1.51 or later, `STREAM=1` works; see [docs/COGS.md](docs/COGS.md).
+- On a CoGS network disk, a failed file close no longer breaks every later file command. The card's driver sometimes returns a ProDOS I/O error ($27) when a file is closed. ProDOS then kept the file open, so `/save` said `Write failed` and left an empty file, `/cat` could not open files, and replies were missing from `A2CHAT.LOG` until A2CHAT restarted. A failed close or open is now tried again, any file left open is closed before the next command, and `/save` says `Write failed` when the close fails, rather than `Wrote` for an empty file.
 
 ### Screen
 

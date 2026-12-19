@@ -651,12 +651,9 @@ int cmd_handle(char *line)
             }
             _filetype = pt;
             _auxtype = (unsigned)auxt;
-            f = fopen(path, "wb");
+            f = p8_fopen(path, "wb");
             if (!f) {
-                ui_print("Write failed ");
-                ui_print(path);
-                ui_nl();
-                return 0;
+                goto wfail;
             }
             while (off < end) {
                 unsigned char buf[16];
@@ -678,8 +675,13 @@ int cmd_handle(char *line)
                 off = (uint16_t)(off + n);
             }
         }
-        fclose(f);
-        ui_print("Wrote ");
+        /* A failed CLOSE means the data may not be on the disk. */
+        if (fclose(f)) {
+wfail:
+            ui_print("Write failed ");
+        } else {
+            ui_print("Wrote ");
+        }
         ui_print(path);
         ui_nl();
         return 0;
