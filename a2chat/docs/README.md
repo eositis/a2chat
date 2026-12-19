@@ -102,6 +102,7 @@ Set `PORT=40114` (or `/config`) and keep `HOST=` as the machine running Olla. Op
 | `MAXHIST` | bytes of log spliced into each POST |
 | `MAXREAD` / `MAXWRITE` | file I/O caps |
 | `HISTCAP` | compact `A2CHAT.LOG` when larger |
+| `APIKEY` | sent as `Authorization: Bearer KEY` when set (LiteLLM, `llama-server --api-key`); up to 47 characters |
 | `STREAM` | 1 = show replies word by word, 0 = wait for the whole reply. Unset: 1 on Uthernet II, 0 on CoGS |
 
 Chat POST is staged in 32K aux RAM, not a scratch BOD file. Disk is still slow for `/save` and `/read` of large files.

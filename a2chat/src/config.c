@@ -9,8 +9,13 @@ uint8_t g_stream_set;
 #ifndef A2CHAT_HOST
 char g_cfg_loaded[A2CHAT_PATH_MAX];
 /* Parser and loader sit in the NIC hole. nic_bringup overwrites them
-   after cfg_load_first returns. cfg_save and cfg_api_path stay resident. */
+   after cfg_load_first returns. cfg_save and cfg_api_path stay resident.
+   Their string literals go in CFGDATA, right after CFGINIT, out of main
+   RODATA. local-strings emits them per function; in the code's own segment
+   they would land between instructions. */
 #pragma code-name (push, "CFGINIT")
+#pragma rodata-name (push, "CFGDATA")
+#pragma local-strings (push, on)
 #endif
 
 static void ascii7(char *s)
@@ -112,6 +117,9 @@ void cfg_parse_line(struct a2cfg *c, const char *line)
     } else if (keyeq(buf, "STREAM")) {
         c->stream = (uint8_t)(atoi(val) != 0);
         g_stream_set = 1;
+    } else if (keyeq(buf, "APIKEY")) {
+        strncpy(c->apikey, val, sizeof(c->apikey) - 1);
+        c->apikey[sizeof(c->apikey) - 1] = 0;
     } else if (keyeq(buf, "API")) {
         if (keyeq(val, "OPENAI") || keyeq(val, "LLAMA") ||
             keyeq(val, "CPP") || keyeq(val, "LLAMACPP")) {
@@ -125,6 +133,8 @@ void cfg_parse_line(struct a2cfg *c, const char *line)
 }
 
 #ifndef A2CHAT_HOST
+#pragma local-strings (pop)
+#pragma rodata-name (pop)
 #pragma code-name (pop)
 #endif
 
@@ -169,6 +179,8 @@ const char *cfg_api_path(const struct a2cfg *c, const char *suffix)
 
 #ifndef A2CHAT_HOST
 #pragma code-name (push, "CFGINIT")
+#pragma rodata-name (push, "CFGDATA")
+#pragma local-strings (push, on)
 #endif
 
 static FILE *cfg_open(const char *path)
@@ -274,6 +286,8 @@ int cfg_load_first(struct a2cfg *c)
 #endif
 
 #ifndef A2CHAT_HOST
+#pragma local-strings (pop)
+#pragma rodata-name (pop)
 #pragma code-name (pop)
 
 static void cfg_line_s(FILE *f, const char *key, const char *val)
@@ -325,6 +339,9 @@ int cfg_save(const struct a2cfg *c, const char *path)
     } else if (c->api == A2CHAT_API_OLLA) {
         fprintf(f, "API=OLLA\n");
     }
+    if (c->apikey[0]) {
+        fprintf(f, "APIKEY=%s\n", c->apikey);
+    }
 #else
     cfg_line_s(f, "HOST=", c->host);
     cfg_line_u(f, "PORT=", c->port);
@@ -345,6 +362,9 @@ int cfg_save(const struct a2cfg *c, const char *path)
         cfg_line_s(f, "API=OLLAMA", "");
     } else if (c->api == A2CHAT_API_OLLA) {
         cfg_line_s(f, "API=OLLA", "");
+    }
+    if (c->apikey[0]) {
+        cfg_line_s(f, "APIKEY=", c->apikey);
     }
 #endif
     fclose(f);

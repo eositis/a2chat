@@ -298,6 +298,31 @@ static int finish_status(void)
     return 0;
 }
 
+/* Without APIKEY= the blank line ends the headers in the same send. With
+ * it, send_auth() sends "Authorization: Bearer KEY" and the blank line next,
+ * from hdr again once the first part is out, so the 160-byte header buffer
+ * still only has to hold the longest request without a key. */
+static void hdr_end(void)
+{
+    if (!g_cfg.apikey[0]) {
+        fmt_s("\r\n");
+    }
+    fmt_end();
+}
+
+static int send_auth(void)
+{
+    if (!g_cfg.apikey[0]) {
+        return 0;
+    }
+    fmt_start(hdr, 160);
+    fmt_s("Authorization: Bearer ");
+    fmt_s(g_cfg.apikey);
+    fmt_s("\r\n\r\n");
+    fmt_end();
+    return send_str(hdr);
+}
+
 int http_post_aux(uint32_t addr, uint16_t port, const char *url_path,
                   uint16_t json_len,
                   void (*on_bytes)(const char *p, unsigned n, void *user),
@@ -320,8 +345,8 @@ int http_post_aux(uint32_t addr, uint16_t port, const char *url_path,
     fmt_u(port);
     fmt_s("\r\nContent-Type: application/json\r\nContent-Length: ");
     fmt_u(json_len);
-    fmt_s("\r\nConnection: close\r\n\r\n");
-    fmt_end();
+    fmt_s("\r\nConnection: close\r\n");
+    hdr_end();
     hlen = (uint16_t)fmt_len();
     if (hlen >= 159) {
         strcpy(g_http_err, "headers too long");
@@ -334,7 +359,7 @@ int http_post_aux(uint32_t addr, uint16_t port, const char *url_path,
         return -1;
     }
     ui_status(url_path);
-    if (send_str(hdr) != 0) {
+    if (send_str(hdr) != 0 || send_auth() != 0) {
         nic_disconnect();
         strcpy(g_http_err, "send hdr");
         return -1;
@@ -406,15 +431,15 @@ static int http_get(uint32_t addr, uint16_t port, const char *path)
     fmt_s(g_cfg.host);
     fmt_c(':');
     fmt_u(port);
-    fmt_s("\r\nConnection: close\r\n\r\n");
-    fmt_end();
+    fmt_s("\r\nConnection: close\r\n");
+    hdr_end();
     if (fmt_len() >= 159) {
         nic_disconnect();
         strcpy(g_http_err, "headers too long");
         return -1;
     }
     ui_status(path);
-    if (send_str(hdr) < 0) {
+    if (send_str(hdr) < 0 || send_auth() < 0) {
         nic_disconnect();
         strcpy(g_http_err, "TCP up, send failed");
         return -1;

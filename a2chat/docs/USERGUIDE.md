@@ -33,6 +33,8 @@ Then restart Ollama and pull a model, for example `ollama pull llama3.2:3b`.
 
 To go through [Olla](https://thushan.github.io/olla/) instead, run Olla on the LAN (`0.0.0.0:40114`) and set `PORT=40114`. A2CHAT then POSTs `/olla/ollama/api/chat` and GETs `/olla/ollama/api/tags` (Ollama JSON, not OpenAI `/olla/ollama/v1`).
 
+A server that wants an API key, such as a [LiteLLM](https://docs.litellm.ai/) proxy with a `master_key` or `llama-server --api-key`, needs `APIKEY=` set to that key. A2CHAT sends it with every request as `Authorization: Bearer KEY`. LiteLLM speaks the OpenAI API, on port `4000` unless set otherwise, and `MODEL=` is a `model_name` from its config. Plain HTTP only: the key crosses the LAN unencrypted, so use a key made for the Apple, not one for a paid account.
+
 ## Install the disk
 
 Copy `a2chat.po` (140K) or `a2chat.hdv` (8MB) onto a floppy, SmartPort image, or emulator drive. Both are volume `/A2CHAT/`.
@@ -92,6 +94,7 @@ Lines are `KEY=value`. Unknown keys are ignored.
 | `MAXHIST` | Bytes of `A2CHAT.LOG` sent with each chat POST |
 | `MAXREAD` / `MAXWRITE` | Size caps for file tools |
 | `HISTCAP` | Compact the log when it grows past this |
+| `APIKEY` | Key for a server that wants one (LiteLLM, `llama-server --api-key`), sent as `Authorization: Bearer KEY`. Up to 47 characters. Empty: none sent. Not shown on screen |
 | `STREAM` | `1` shows the reply word by word as the model writes it. `0` waits and shows the whole reply at once, which sends far less data. Default `1`, or `0` with a CoGS card; set `1` on CoGS release 1.51 or later. |
 
 `/config` saves host, port, model, slot, and stream into `A2CHAT.CFG` and updates the title bar at once. If you change slot or IP, quit and run A2CHAT again so Ethernet re-inits.
@@ -168,6 +171,7 @@ Numbers from the B7–B13 bring-up (same LAN, `llama3.2:3b`) are in [PERFORMANCE
 | Symptom | What to try |
 |---------|-------------|
 | `TCP connect failed` | Ollama not on `0.0.0.0:11434`, or Olla not on `:40114`; firewall; Apple and host not on the same subnet; `HOST=` is a name instead of IPv4. A2CHAT waits about 30 seconds and retries twice before this message. |
+| `HTTP/1.1 401 Unauthorized` (or `403`) | The server wants an API key: set `APIKEY=`, or check it is the right one |
 | `----` in the status bar | Ethernet init failed — slot, DHCP, or Uthernet II not seen |
 | `send body Timeout` / `send aux Timeout` | Shorter prompt and `/new` to shrink history; do not ask the model to call tools |
 | `cannot open` on `/cat` or `/load` | `/cat` with no name lists the current directory. Use the full path from that listing, for example `/load /DEVTOOLS/A2CHAT/CAL2` |
