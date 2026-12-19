@@ -254,6 +254,57 @@ int main(void)
         }
     }
 
+    /* APIKEY=: parsed apart from API=, capped at 47 characters, saved only
+     * when set, and kept across a save and load (what /config does). */
+    cfg_defaults(&c);
+    if (c.apikey[0]) {
+        fprintf(stderr, "apikey should default empty\n");
+        return 1;
+    }
+    cfg_parse_line(&c, "apikey = sk-test1234 ");
+    if (strcmp(c.apikey, "sk-test1234") || c.api != 0) {
+        fprintf(stderr, "apikey parse fail '%s' api %u\n", c.apikey, (unsigned)c.api);
+        return 1;
+    }
+    cfg_parse_line(&c, "API=OPENAI");
+    if (strcmp(c.apikey, "sk-test1234") || c.api != A2CHAT_API_OPENAI) {
+        fprintf(stderr, "API= must not touch apikey\n");
+        return 1;
+    }
+    cfg_parse_line(&c, "APIKEY=sk-0123456789012345678901234567890123456789ABCDEFGH");
+    if (strlen(c.apikey) != A2CHAT_APIKEY_MAX - 1 ||
+        strcmp(c.apikey, "sk-0123456789012345678901234567890123456789ABCD")) {
+        fprintf(stderr, "apikey cap fail '%s'\n", c.apikey);
+        return 1;
+    }
+    cfg_parse_line(&c, "APIKEY=sk-roundtrip");
+    if (cfg_save(&c, "fixtures/key.cfg") != 0 ||
+        cfg_load(&c, "fixtures/key.cfg") != 0 ||
+        strcmp(c.apikey, "sk-roundtrip") || c.api != A2CHAT_API_OPENAI) {
+        fprintf(stderr, "apikey save/load fail '%s'\n", c.apikey);
+        return 1;
+    }
+    cfg_defaults(&c);
+    {
+        char buf[512];
+        size_t n;
+        FILE *kf;
+        if (cfg_save(&c, "fixtures/key.cfg") != 0) {
+            fprintf(stderr, "cfg save fail\n");
+            return 1;
+        }
+        kf = fopen("fixtures/key.cfg", "rb");
+        assert(kf);
+        n = fread(buf, 1, sizeof(buf) - 1, kf);
+        fclose(kf);
+        buf[n] = 0;
+        if (strstr(buf, "APIKEY")) {
+            fprintf(stderr, "empty apikey must not be saved\n");
+            return 1;
+        }
+    }
+    remove("fixtures/key.cfg");
+
     f = fopen("fixtures/body.json", "w");
     assert(f);
     json_write_prelude(f, "llama3.1");

@@ -6,17 +6,17 @@
 #include <stdio.h>
 #include <stddef.h>
 
-#define A2CHAT_BUILD 77
+#define A2CHAT_BUILD 78
 /* Increment A2CHAT_BUILD, A2CHAT_BUILD_STR, and A2CHAT_DATE on every
  * program change so the help row identifies the binary that is running.
  * make BUILD_TAG=c5 marks test builds: the help row then shows B77c5. */
 #ifdef A2CHAT_BUILD_TAG
-#define A2CHAT_BUILD_STR "77" A2CHAT_BUILD_TAG
+#define A2CHAT_BUILD_STR "78" A2CHAT_BUILD_TAG
 #else
-#define A2CHAT_BUILD_STR "77"
+#define A2CHAT_BUILD_STR "78"
 #endif
 #define A2CHAT_VERSION "1.4"
-#define A2CHAT_DATE "11 November 2026"
+#define A2CHAT_DATE "19 December 2026"
 /* API= does not follow the port. 0 discovers OpenAI, then Ollama. */
 #define A2CHAT_API_AUTO 0
 #define A2CHAT_API_OPENAI 1
@@ -28,6 +28,8 @@
 #define A2CHAT_TOOL_NAME_MAX 16
 #define A2CHAT_DIR_MAX 64
 #define A2CHAT_MODEL_MAX 32
+/* APIKEY= holds up to 47 characters. Main memory is tight. */
+#define A2CHAT_APIKEY_MAX 48
 #define A2CHAT_WIN 16
 
 struct a2cfg {
@@ -45,6 +47,9 @@ struct a2cfg {
     uint16_t histcap;
     uint8_t stream; /* STREAM=: 1 word by word, 0 whole reply at once */
     uint8_t api; /* API=: 0 discover, 1 OpenAI, 2 Ollama, 3 Olla */
+    /* APIKEY=: sent as "Authorization: Bearer" when set (LiteLLM,
+     * llama.cpp --api-key). Never shown on screen. */
+    char apikey[A2CHAT_APIKEY_MAX];
 };
 
 /* 0 until a probe chooses. Not saved in A2CHAT.CFG. */
