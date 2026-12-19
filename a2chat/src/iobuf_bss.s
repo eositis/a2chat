@@ -56,7 +56,8 @@ iobuf_free:
         sta     used
         rts
 
-; Drop any real ProDOS file (fd 3+) and clear the buffer flag.
+; Drop any real ProDOS file (fd 3+), then any file ProDOS still has open
+; at our level, and clear the buffer flag.
 ; The flag can stay set after a failed open, and then every fopen
 ; returns ENOMEM before MLI runs.
 _iobuf_reclaim:
@@ -74,6 +75,11 @@ _iobuf_reclaim:
         tay
         cpy     #32
         bcc     @lp
+        ; ProDOS may still hold a file whose CLOSE failed (close.s gave up
+        ; on it). CLOSE with ref 0 closes every file at our level, so the
+        ; next OPEN does not fail with $56 for the rest of the session.
+        lda     #$00
+        jsr     closedirect
         lda     #$00
         sta     used
         rts
