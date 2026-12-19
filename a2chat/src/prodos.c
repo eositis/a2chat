@@ -2,6 +2,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <ctype.h>
+#include <errno.h>
 #include <apple2_filetype.h>
 
 #define iobuf g_io80
@@ -235,6 +236,24 @@ void path_join_open(char *dst, const char *in)
 }
 
 #ifndef A2CHAT_HOST
+/* The CoGS network disk sometimes fails a block with $27 and is fine a
+ * moment later. CREATE may already have made the file; a second try then
+ * just opens it. */
+uint16_t timer_jiffy(void);
+
+FILE *p8_fopen(const char *path, const char *mode)
+{
+    FILE *f;
+    uint8_t n = 3;
+
+    while (!(f = fopen(path, mode)) && _oserror == 0x27 && --n) {
+        uint16_t t = timer_jiffy();
+        while ((uint16_t)(timer_jiffy() - t) < 500u) {
+        }
+    }
+    return f;
+}
+
 extern unsigned char dirblk[];
 
 /* cc65 opendir() mallocs a 512-byte DIR; our heap is the few bytes

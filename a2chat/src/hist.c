@@ -31,7 +31,7 @@ static FILE *hist_fopen(const char *mode)
 {
     _filetype = PRODOS_T_TXT;
     _auxtype = 0;
-    return fopen(hist_path(), mode);
+    return p8_fopen(hist_path(), mode);
 }
 
 static void hist_mark_txt(void)
