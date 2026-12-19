@@ -71,7 +71,7 @@ frames, one in flight at a time, each confirmed by `SEND_ACK`.
   question entirely.
 - On a network disk the card's driver sometimes fails a block with ProDOS
   error $27 (I/O error), most often when a file is closed after a long
-  reply (seen on release 1.51, December 2026). A2CHAT tries the close or
+  reply (seen on firmware 1.53, December 2026). A2CHAT tries the close or
   open again after a pause, and closes any file ProDOS still holds before
   the next command. Before that fix, one failed close made every later
   open fail with $56 until A2CHAT restarted.
