@@ -1,0 +1,24 @@
+Kokle strings app changes required
+1) upon app startup, load a previously saved config or option for a new kokle
+	- for new kokle
+		- Kokle name, description
+		- ask number of strings
+		- ask for lowest note
+		- longest string length in cm
+		- shortest string length in cm
+		- optional, ask for first and last string gauge. accept mm or inch
+			- this will allow you to estimate current tension on the strings and match
+	- add selector to select a previous config
+2) build a table of strings and estimate length and gauge.
+	- allow user to adjust length
+	- allow user to adjust gauge to match existing
+	- when a user updates a parameter, recalcuate estimates - do not recalculate fields user has updated
+3) I tested the formula on an existing instrument with 19 strings. The app told me the working config is impossilble.... hmm
+	- a2, 80cm, 1.15mm
+	- a3, 69cm, 0.5mm
+	- a4, 58cm, 0.2mm
+	- this is an instrument that maitains tune, does not warp, and strings have a good playing tension
+4) App can save the data in a private data file, do not have to save a file for each instrument
+	- provide an ability to delete old configs
+	- use data from previous configs to estimate configs for a new instrument with similar sring lengths.
+5) provide an ability to print a strings table, the user can use to take to the store to purchase strings
