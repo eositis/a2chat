@@ -48,6 +48,12 @@ uint8_t slot_megaflash(void)
     return 4;
 }
 
+#ifndef A2CHAT_HOST
+/* Runs once, from nic_bringup before it loads the driver overlay, so it
+   can sit in CFGINIT (the NIC hole) like the config parser. It has no
+   string literals. */
+#pragma code-name (push, "CFGINIT")
+#endif
 uint8_t slot_find_cogs(uint8_t configured)
 {
     uint8_t s;
@@ -72,6 +78,9 @@ uint8_t slot_find_cogs(uint8_t configured)
     }
     return 0;
 }
+#ifndef A2CHAT_HOST
+#pragma code-name (pop)
+#endif
 
 uint8_t slot_prefer_uther(void)
 {
