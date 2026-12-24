@@ -41,6 +41,53 @@ static void win_add(struct jsonscan *j, char ch)
         j->winlen++;
     }
 }
+
+/* True when the window ends with "content": then optional JSON space and
+ * the opening quote of the value. Python gateways emit "content": "Hi". */
+static int win_content_open(const struct jsonscan *j)
+{
+    unsigned p;
+    unsigned n;
+    static const char key[] = "\"content\":";
+    uint8_t k;
+
+    if (j->winlen < 11) {
+        return 0;
+    }
+    p = j->winpos;
+    n = 0;
+    p = (unsigned)((p + (A2CHAT_WIN - 1)) & (A2CHAT_WIN - 1));
+    n++;
+    if (j->win[p] != '"') {
+        return 0;
+    }
+    while (n < j->winlen) {
+        p = (unsigned)((p + (A2CHAT_WIN - 1)) & (A2CHAT_WIN - 1));
+        n++;
+        if (j->win[p] != ' ' && j->win[p] != '\t') {
+            break;
+        }
+    }
+    if (j->win[p] != ':') {
+        return 0;
+    }
+    k = 10;
+    while (k) {
+        k--;
+        if (j->win[p] != key[k]) {
+            return 0;
+        }
+        if (!k) {
+            break;
+        }
+        if (n >= j->winlen) {
+            return 0;
+        }
+        p = (unsigned)((p + (A2CHAT_WIN - 1)) & (A2CHAT_WIN - 1));
+        n++;
+    }
+    return 1;
+}
 #endif
 
 static void emit_content(struct jsonscan *j, char ch)
@@ -295,7 +342,7 @@ void jsonscan_feed(struct jsonscan *j, char ch)
             j->done = 1;
         }
     } else if (ch == '"') {
-        if (win_eq(j, "\"content\":\"", 11)) {
+        if (win_content_open(j)) {
             j->mode = j->seen_arguments ? JS_ARG_CONTENT : JS_MSG_CONTENT;
             j->escape = 0;
             return;
@@ -357,7 +404,9 @@ static uint8_t evalpos;
 static uint8_t comppos;
 static uint8_t predpos;
 
-static const char key_content[] = "\"content\":\"";
+/* Match "content": then optional space, then the opening quote. Compact
+ * llama.cpp uses "content":"Hi"; Strata's Python gateway uses "content": "Hi". */
+static const char key_content[] = "\"content\":";
 static const char key_eval[] = "\"eval_count\":";
 static const char key_comp[] = "\"completion_tokens\":";
 /* llama.cpp puts this in timings even when usage is omitted. */
@@ -373,15 +422,20 @@ void jsonscan_feed_buf(struct jsonscan *j, const char *p, unsigned n)
         if (j->mode == JS_SEEK) {
             char c = p[i++];
 
-            if (c == key_content[keypos]) {
-                keypos++;
-                if (keypos == 11) {
-                    j->mode = j->seen_arguments ? JS_ARG_CONTENT : JS_MSG_CONTENT;
-                    j->escape = 0;
-                    keypos = 0;
+            if (keypos < 10) {
+                if (c == key_content[keypos]) {
+                    keypos++;
+                } else {
+                    keypos = (c == '"') ? 1 : 0;
                 }
+            } else if (c == ' ' || c == '\t' || c == '\n' || c == '\r') {
+                /* Keep waiting for the opening quote. */
+            } else if (c == '"') {
+                j->mode = j->seen_arguments ? JS_ARG_CONTENT : JS_MSG_CONTENT;
+                j->escape = 0;
+                keypos = 0;
             } else {
-                keypos = (c == '"') ? 1 : 0;
+                keypos = 0;
             }
             if (c == key_eval[evalpos]) {
                 evalpos++;

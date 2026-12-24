@@ -6,6 +6,20 @@
 
 #define iobuf g_io80
 
+char *support_path(const char *name)
+{
+    strcpy(g_io80, "SUPPORT/");
+    strncat(g_io80, name, sizeof(g_io80) - 9);
+    return g_io80;
+}
+
+FILE *support_fopen(const char *name)
+{
+    FILE *f = fopen(support_path(name), "rb");
+
+    return f ? f : fopen(name, "rb");
+}
+
 unsigned est_secs_write(unsigned bytes)
 {
     unsigned s = (bytes + 11263) / 11264;

@@ -52,20 +52,35 @@ _img_end        = $02F2
 _bas_ovl:
         sta     psave
         stx     psave+1
-        lda     #<dtk
-        ldx     #>dtk
+        lda     #<dtksup
+        ldx     #>dtksup
         ldy     #0
         jmp     openov
 
 _bas_tok:
         sta     psave
         stx     psave+1
-        lda     #<tnm
-        ldx     #>tnm
+        lda     #<tnmsup
+        ldx     #>tnmsup
         ldy     #1
 
 openov: sty     $02EF
         jsr     pushax
+        lda     #<mrb
+        ldx     #>mrb
+        jsr     _fopen
+        sta     fslot
+        stx     fslot+1
+        ora     fslot+1
+        bne     @op
+        lda     $02EF
+        bne     @tokrt
+        lda     #<dtk
+        ldx     #>dtk
+        jmp     @root
+@tokrt: lda     #<tnm
+        ldx     #>tnm
+@root:  jsr     pushax
         lda     #<mrb
         ldx     #>mrb
         jsr     _fopen
@@ -435,6 +450,8 @@ zrst_len = * - zrst
         .rodata
 dtk:    .byte   "A2CHAT.DTK", 0
 tnm:    .byte   "A2CHAT.TOK", 0
+dtksup: .byte   "SUPPORT/A2CHAT.DTK", 0
+tnmsup: .byte   "SUPPORT/A2CHAT.TOK", 0
 mrb:    .byte   "rb", 0
 wbmode: .byte   "wb", 0
 

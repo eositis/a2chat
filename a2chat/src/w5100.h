@@ -40,6 +40,14 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 uint16_t w5100_data_request(bool do_send);
 void w5100_data_commit(bool do_send, uint16_t size);
 
+/* IIc Plus slot 4 stays at 4 MHz. MegaFlash publishes the next W5100
+ * data byte on the cycle before the 6502 reads it, so a back-to-back
+ * access samples the previous byte. w5100_note_iic() records the
+ * machine. w5100_pace() then waits about 100 us, and returns at once
+ * on every other machine. It preserves A, X, and Y. */
+void w5100_note_iic(void);
+void w5100_pace(void);
+
 // After w5100_receive_request() every read operation returns the next byte
 // from the server.
 // After w5100_send_request() every write operation prepares the next byte

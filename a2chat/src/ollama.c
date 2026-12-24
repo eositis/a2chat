@@ -77,7 +77,7 @@ static void prompt_add(const char *name, unsigned *plen)
     FILE *pf;
     size_t n;
 
-    pf = fopen((char *)name, "rb");
+    pf = support_fopen(name);
     if (!pf) {
         return;
     }
@@ -222,9 +222,6 @@ static int write_body(const char *user_text, const char *attach_path, uint16_t *
     plen = 0;
     aux_mainbank();
     prompt_add("A2CHAT.TXT", &plen);
-    if (!plen) {
-        prompt_add("A2CHAT.TX", &plen);
-    }
     prompt_add("A2SOFT.TXT", &plen);
     aux_mainbank();
 
@@ -232,12 +229,16 @@ static int write_body(const char *user_text, const char *attach_path, uint16_t *
     off = aux_add_str(off, "{\"model\":\"");
     off = json_escape_aux(off, g_cfg.model, (unsigned)strlen(g_cfg.model));
     off = aux_add_str(off, g_cfg.stream ? "\",\"stream\":true" : "\",\"stream\":false");
-    /* llama.cpp rejects nothing it does not know, but "think" is Ollama's.
-     * OpenAI streams omit the token count unless this is set. */
+    /* Native Ollama uses think. OpenAI-compatible servers (Ollama /v1,
+     * llama.cpp, Strata, OpenAI) turn thinking off with reasoning_effort
+     * none. OpenAI streams omit the token count unless include_usage is set. */
     if (!cfg_use_openai(&g_cfg)) {
         off = aux_add_str(off, ",\"think\":false");
-    } else if (g_cfg.stream) {
-        off = aux_add_str(off, ",\"stream_options\":{\"include_usage\":true}");
+    } else {
+        off = aux_add_str(off, ",\"reasoning_effort\":\"none\"");
+        if (g_cfg.stream) {
+            off = aux_add_str(off, ",\"stream_options\":{\"include_usage\":true}");
+        }
     }
     off = aux_add_str(off, ",\"messages\":[");
     off = aux_add_str(off, "{\"role\":\"system\",\"content\":\"");
@@ -269,7 +270,7 @@ static int write_body(const char *user_text, const char *attach_path, uint16_t *
             off = json_escape_aux(off, user_text, (unsigned)strlen(user_text));
         }
         if (attach_path && attach_path[0]) {
-            af = fopen(use_lst ? "A2CHAT.LST" : (char *)attach_path, "rb");
+            af = fopen(use_lst ? "SUPPORT/A2CHAT.LST" : (char *)attach_path, "rb");
             if (!af) {
                 return -2;
             }
@@ -462,7 +463,7 @@ static void cfg_edit(void)
     if (buf[0]) {
         g_cfg.stream = (uint8_t)(atoi(buf) != 0);
     }
-    cfg_save(&g_cfg, self_path("A2CHAT.CFG"));
+    cfg_save(&g_cfg, g_cfg_loaded[0] ? g_cfg_loaded : support_path("A2CHAT.CFG"));
     ui_redraw_chrome();
     ui_print("Saved config");
     ui_nl();
@@ -520,7 +521,7 @@ int cmd_handle(char *line)
     if (!strcmp(line, "/model")) {
         if (arg[0]) {
             strncpy(g_cfg.model, arg, sizeof(g_cfg.model) - 1);
-            cfg_save(&g_cfg, self_path("A2CHAT.CFG"));
+            cfg_save(&g_cfg, g_cfg_loaded[0] ? g_cfg_loaded : support_path("A2CHAT.CFG"));
             ui_redraw_chrome();
         }
         ui_print(g_cfg.model);

@@ -61,7 +61,8 @@ ASM = \
 	src/chatmem.s \
 	src/basload.s \
 	src/close.s \
-	src/nic_jump.s
+	src/nic_jump.s \
+	src/w5100_pace.s
 
 IP65OVR = \
 	build/ip65_timer.o \
@@ -71,6 +72,7 @@ UTH_OBJS = \
 	build/uth_vec.o \
 	build/nic_uth.o \
 	build/w5100.o \
+	build/w5100drv.o \
 	build/ethernet_a2chat.o \
 	build/tcp_stub.o \
 	build/ip65_icmp.o \
@@ -125,6 +127,13 @@ build/ip65_error.o: src/ip65_error.s
 build/ip65_outbuf.o: src/ip65_outbuf.s
 	mkdir -p build
 	$(CA65IP) -o $@ $<
+
+# Stock ip65_apple2_uther2.lib has no IIc Plus wait. This object is
+# linked ahead of that library so its W5100 driver is the one used.
+# Do not pass -t apple2enh: uthernet2.s already defines __APPLE2__.
+build/w5100drv.o: src/ip65/uthernet2.s src/ip65/w5100.s
+	mkdir -p build
+	ca65 -I src/ip65 -I$(IP65)/inc -I$(CC65_ASMINC) -o $@ src/ip65/uthernet2.s
 
 build/ethernet_a2chat.o: src/ethernet_a2chat.s
 	mkdir -p build
@@ -206,13 +215,13 @@ a2chat.hdv: a2chat.bin A2CHAT.DTK A2CHAT.TOK A2CHAT.UTH A2CHAT.COG A2CHAT.SYSTEM
 	$(AC) -p $@ PRODOS SYS < build/a2chat-PRODOS.bin
 	$(AC) -as $@ A2CHAT < a2chat.bin
 	$(AC) -p $@ A2CHAT.SYSTEM SYS < A2CHAT.SYSTEM
-	$(AC) -ptx $@ A2CHAT.CFG < cfg/A2CHAT.CFG
-	$(AC) -ptx $@ A2CHAT.TXT < cfg/A2CHAT.TXT
-	$(AC) -ptx $@ A2SOFT.TXT < cfg/A2SOFT.TXT
-	$(AC) -p $@ A2CHAT.DTK BIN < A2CHAT.DTK
-	$(AC) -p $@ A2CHAT.TOK BIN < A2CHAT.TOK
-	$(AC) -p $@ A2CHAT.UTH BIN < A2CHAT.UTH
-	$(AC) -p $@ A2CHAT.COG BIN < A2CHAT.COG
+	$(AC) -ptx $@ SUPPORT/A2CHAT.CFG < cfg/A2CHAT.CFG
+	$(AC) -ptx $@ SUPPORT/A2CHAT.TXT < cfg/A2CHAT.TXT
+	$(AC) -ptx $@ SUPPORT/A2SOFT.TXT < cfg/A2SOFT.TXT
+	$(AC) -p $@ SUPPORT/A2CHAT.DTK BIN < A2CHAT.DTK
+	$(AC) -p $@ SUPPORT/A2CHAT.TOK BIN < A2CHAT.TOK
+	$(AC) -p $@ SUPPORT/A2CHAT.UTH BIN < A2CHAT.UTH
+	$(AC) -p $@ SUPPORT/A2CHAT.COG BIN < A2CHAT.COG
 	$(AC) -ll $@
 	ls -l $@
 
@@ -226,13 +235,13 @@ a2chat.po: a2chat.bin A2CHAT.DTK A2CHAT.TOK A2CHAT.UTH A2CHAT.COG A2CHAT.SYSTEM 
 	$(AC) -p $@ PRODOS SYS < build/a2chat-PRODOS.bin
 	$(AC) -as $@ A2CHAT < a2chat.bin
 	$(AC) -p $@ A2CHAT.SYSTEM SYS < A2CHAT.SYSTEM
-	$(AC) -ptx $@ A2CHAT.CFG < cfg/A2CHAT.CFG
-	$(AC) -ptx $@ A2CHAT.TXT < cfg/A2CHAT.TXT
-	$(AC) -ptx $@ A2SOFT.TXT < cfg/A2SOFT.TXT
-	$(AC) -p $@ A2CHAT.DTK BIN < A2CHAT.DTK
-	$(AC) -p $@ A2CHAT.TOK BIN < A2CHAT.TOK
-	$(AC) -p $@ A2CHAT.UTH BIN < A2CHAT.UTH
-	$(AC) -p $@ A2CHAT.COG BIN < A2CHAT.COG
+	$(AC) -ptx $@ SUPPORT/A2CHAT.CFG < cfg/A2CHAT.CFG
+	$(AC) -ptx $@ SUPPORT/A2CHAT.TXT < cfg/A2CHAT.TXT
+	$(AC) -ptx $@ SUPPORT/A2SOFT.TXT < cfg/A2SOFT.TXT
+	$(AC) -p $@ SUPPORT/A2CHAT.DTK BIN < A2CHAT.DTK
+	$(AC) -p $@ SUPPORT/A2CHAT.TOK BIN < A2CHAT.TOK
+	$(AC) -p $@ SUPPORT/A2CHAT.UTH BIN < A2CHAT.UTH
+	$(AC) -p $@ SUPPORT/A2CHAT.COG BIN < A2CHAT.COG
 	$(AC) -ll $@
 
 clean:

@@ -89,6 +89,75 @@ int main(void)
         }
     }
 
+    /* Strata and other Python gateways emit a space after ':'. Reasoning
+     * must stay hidden, and a receive window may split "content": "Hi". */
+    {
+        static const char sse[] =
+            ": keep-alive\n\n"
+            "data: {\"choices\": [{\"delta\": {\"role\": \"assistant\", \"content\": \"\"}}]}\n"
+            "data: {\"choices\": [{\"delta\": {\"reasoning_content\": \"hmm\"}}]}\n"
+            "data: {\"choices\": [{\"delta\": {\"content\": \"Hi\"}}]}\n"
+            "data: {\"usage\": {\"completion_tokens\": 4}}\n";
+        static const unsigned wins[] = { 64, 1, 3 };
+        unsigned w;
+
+        for (w = 0; w < sizeof(wins) / sizeof(wins[0]); w++) {
+            unsigned off = 0;
+            unsigned n = (unsigned)(sizeof(sse) - 1);
+
+            jsonscan_init(&j);
+            j.on_content = collect;
+            j.on_span = collect_span;
+            accn = 0;
+            acc[0] = 0;
+            while (off < n) {
+                unsigned chunk = wins[w];
+                if (chunk > n - off) {
+                    chunk = n - off;
+                }
+                jsonscan_feed_buf(&j, sse + off, chunk);
+                off += chunk;
+            }
+            if (strcmp(acc, "Hi") != 0 || j.eval_count != 4) {
+                fprintf(stderr, "spaced sse (window %u) '%s' tokens %u\n",
+                        wins[w], acc, j.eval_count);
+                return 1;
+            }
+        }
+
+        jsonscan_init(&j);
+        j.on_content = collect;
+        accn = 0;
+        acc[0] = 0;
+        {
+            const char *p = sse;
+            while (*p) {
+                jsonscan_feed(&j, *p++);
+            }
+        }
+        if (strcmp(acc, "Hi") != 0) {
+            fprintf(stderr, "spaced sse byte scanner '%s'\n", acc);
+            return 1;
+        }
+    }
+
+    {
+        static const char whole[] =
+            "{\"choices\": [{\"message\": {\"role\": \"assistant\", "
+            "\"reasoning_content\": \"plan\", \"content\": \"Hello\"}}], "
+            "\"usage\": {\"completion_tokens\": 9}}";
+        jsonscan_init(&j);
+        j.on_content = collect;
+        j.on_span = collect_span;
+        accn = 0;
+        acc[0] = 0;
+        jsonscan_feed_buf(&j, whole, (unsigned)(sizeof(whole) - 1));
+        if (strcmp(acc, "Hello") != 0 || j.eval_count != 9) {
+            fprintf(stderr, "spaced whole '%s' tokens %u\n", acc, j.eval_count);
+            return 1;
+        }
+    }
+
     /* This llama.cpp omits usage. The stop chunk still has predicted_n.
      * prompt_n must not be taken as the reply length. */
     {

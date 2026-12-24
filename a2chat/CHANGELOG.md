@@ -4,8 +4,14 @@
 
 Changes since 1.3 (8 October 2026, build B69).
 
+### Disk
+
+- Config, prompts, overlays, and cache files live in `SUPPORT/`. The launch directory keeps `A2CHAT`, `A2CHAT.SYSTEM`, and `A2CHAT.LOG`. Older disks with those files at the root still load.
+
 ### Networking
 
+- OpenAI-compatible chats send `"reasoning_effort":"none"` so thinking models answer without a long hidden reasoning pass. Native Ollama still sends `"think":false`.
+- OpenAI replies may put a space after `:`. Strata's Python gateway emits `"content": "Hi"`, and A2CHAT now reads that as well as compact `"content":"Hi"`.
 - New CoGS network card build (`make COGS=1`); see [docs/COGS.md](docs/COGS.md). The card does DHCP and DNS, so `HOST=` may be a hostname. Tested on a real CoGS card.
 - A W5100 connect to an address that never answers now gives up after about 30 seconds, as 1.3 intended. With 149 retries it took about 15 minutes per try, so startup hung for most of an hour when `HOST=` was unreachable. Ctrl-C still stops it at once.
 - New `STREAM=` setting: 1 shows replies word by word, 0 waits for the whole reply. The default is 1 on Uthernet II and 0 on CoGS, whose current firmware drops data on long streamed replies.

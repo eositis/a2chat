@@ -34,6 +34,7 @@ static int send_bytes(const char *p, uint16_t len)
             snd = len;
         }
         for (i = 0; i < snd; ++i) {
+            w5100_pace();
             *data = *p++;
         }
         w5100_send_commit(snd);
@@ -69,6 +70,7 @@ static int recv_some(char *buf, uint16_t max, uint16_t *got)
         rcv = max;
     }
     for (i = 0; i < rcv; ++i) {
+        w5100_pace();
         buf[i] = *data;
     }
     w5100_receive_commit(rcv);

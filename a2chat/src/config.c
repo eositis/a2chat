@@ -250,22 +250,20 @@ int cfg_load(struct a2cfg *c, const char *path)
 }
 
 #ifndef A2CHAT_HOST
+static int cfg_try(struct a2cfg *c, const char *path)
+{
+    strncpy(g_cfg_loaded, path, sizeof(g_cfg_loaded) - 1);
+    g_cfg_loaded[sizeof(g_cfg_loaded) - 1] = 0;
+    return cfg_load(c, g_cfg_loaded) == 0;
+}
+
 int cfg_load_first(struct a2cfg *c)
 {
-    const char *try_path[3];
-    unsigned i;
-
-    try_path[0] = "A2CHAT.CFG";
-    try_path[1] = "A2CHAT.CF";
-    try_path[2] = 0;
-
     g_cfg_loaded[0] = 0;
-    for (i = 0; try_path[i]; i++) {
-        strncpy(g_cfg_loaded, try_path[i], sizeof(g_cfg_loaded) - 1);
-        g_cfg_loaded[sizeof(g_cfg_loaded) - 1] = 0;
-        if (cfg_load(c, g_cfg_loaded) == 0) {
-            return 0;
-        }
+    if (cfg_try(c, support_path("A2CHAT.CFG")) ||
+        cfg_try(c, "A2CHAT.CFG") ||
+        cfg_try(c, "A2CHAT.CF")) {
+        return 0;
     }
     g_cfg_loaded[0] = 0;
     cfg_defaults(c);

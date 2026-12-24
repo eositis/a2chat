@@ -68,8 +68,10 @@ static void set_addr(uint16_t addr)
   *w5100_addr_hi = addr >> 8;
   *w5100_addr_lo = addr;
   /* Real W5100 and gssquared need the address latched before data.
-   * Reading the address port does not auto-increment. */
+   * Reading the address port does not auto-increment. The pace is
+   * what the 4 MHz IIc Plus needs before the data port is valid. */
   (void)*w5100_addr_lo;
+  w5100_pace();
 }
 
 static uint8_t get_byte(uint16_t addr)
@@ -117,7 +119,10 @@ static bool wait_cr(void)
 {
   uint16_t spins = 0;
 
-  while (get_byte(SOCK_REG(0x01)) != 0) {
+  /* A single 0 can be the previous data byte. Accept idle only when
+   * a second read, with the address written again, is also 0. */
+  while (get_byte(SOCK_REG(0x01)) != 0 ||
+         get_byte(SOCK_REG(0x01)) != 0) {
     if (input_check_for_abort_key()) {
       return false;
     }
@@ -272,7 +277,10 @@ static bool w5100_connect(uint16_t port)
     if (sr == 0x13) {
       break; // SOCK_INIT
     }
-    if (sr == 0x00) {
+    /* Status 0 while Sn_CR is still busy is a stale sample. */
+    if (sr == 0x00 &&
+        get_byte(SOCK_REG(0x01)) == 0 &&
+        get_byte(SOCK_REG(0x01)) == 0) {
       return false; // OPEN rejected
     }
   }
@@ -293,8 +301,11 @@ static bool w5100_connect(uint16_t port)
     if (sr == 0x17) {
       return true; // SOCK_ESTABLISHED
     }
-    /* A stale data-port read is 0 while Sn_CR is still busy. */
-    if (sr == 0x00 && get_byte(SOCK_REG(0x01)) == 0) {
+    /* A stale data-port read is 0 while Sn_CR is still busy.
+     * Both Sn_CR reads have to say idle before this is a close. */
+    if (sr == 0x00 &&
+        get_byte(SOCK_REG(0x01)) == 0 &&
+        get_byte(SOCK_REG(0x01)) == 0) {
       return false; // SOCK_CLOSED
     }
   }
@@ -307,23 +318,6 @@ bool w5100_connect_addr(uint32_t addr, uint16_t port)
 
   // Socket x Destination IP Address Register
   set_quad(SOCK_REG(0x0C), addr);
-
-  return w5100_connect(port);
-}
-
-bool w5100_connect_name(const char* name, uint8_t length, uint16_t port)
-{
-  // Socket x Mode Register: TCP, Use No Delayed ACK, Use DNS Offloading
-  set_byte(SOCK_REG(0x00), 0x29);
-
-  // Socket x DNS name length
-  set_byte(SOCK_REG(0x2A), length);
-
-  // Socket x DNS name chars
-  while (length--)
-  {
-    *w5100_data = *name++;
-  }
 
   return w5100_connect(port);
 }

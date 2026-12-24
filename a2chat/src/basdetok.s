@@ -105,8 +105,8 @@ writelst:
         lda     #0
         sta     __auxtype
         sta     __auxtype+1
-        lda     #<m_lst
-        ldx     #>m_lst
+        lda     #<m_lsup
+        ldx     #>m_lsup
         jsr     pushax
         lda     #<m_wb
         ldx     #>m_wb
@@ -474,7 +474,7 @@ stub_out:
 tens:   .word   10000, 1000, 100, 10, 1
 m_rb:   .byte   "rb", 0
 m_wb:   .byte   "wb", 0
-m_lst:  .byte   "A2CHAT.LST", 0
+m_lsup: .byte   "SUPPORT/A2CHAT.LST", 0
 stub:   php
         sei
         sta     SET_RAMRD

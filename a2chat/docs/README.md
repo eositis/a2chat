@@ -43,15 +43,16 @@ Host-side parser tests (no Apple II required):
 make host-test
 ```
 
-`make disk` rebuilds only the 140K image. `make hd` rebuilds the 8MB image. Both volumes are `/A2CHAT/` with `PRODOS`, `A2CHAT.SYSTEM` (cc65 loader), `A2CHAT` (BIN at `$0803`), sample `A2CHAT.CFG`, `A2CHAT.TXT`, and `A2SOFT.TXT`. With no `BASIC.SYSTEM`, ProDOS starts `A2CHAT.SYSTEM` on boot. Restore your real `HOST` / `MODEL` / `PREFIX` (and your edited prompt files) after each image rebuild.
+`make disk` rebuilds only the 140K image. `make hd` rebuilds the 8MB image. Both volumes are `/A2CHAT/` with `PRODOS`, `A2CHAT.SYSTEM` (cc65 loader), `A2CHAT` (BIN at `$0803`), and a `SUPPORT/` folder that holds sample `A2CHAT.CFG`, `A2CHAT.TXT`, `A2SOFT.TXT`, and the overlays. With no `BASIC.SYSTEM`, ProDOS starts `A2CHAT.SYSTEM` on boot. Restore your real `HOST` / `MODEL` / `PREFIX` (and your edited prompt files) after each image rebuild.
 
 Manual AppleCommander layout (wget65-style):
 
 - `A2CHAT.SYSTEM` — SYS loader
 - `A2CHAT` — BIN (`-as` AppleSingle from `a2chat.bin`)
-- `A2CHAT.CFG` — TXT
-- `A2CHAT.TXT` — TXT (short system prompt)
-- `A2SOFT.TXT` — TXT (Applesoft reference)
+- `SUPPORT/A2CHAT.CFG` — TXT
+- `SUPPORT/A2CHAT.TXT` — TXT (short system prompt)
+- `SUPPORT/A2SOFT.TXT` — TXT (Applesoft reference)
+- `SUPPORT/A2CHAT.DTK`, `SUPPORT/A2CHAT.TOK`, `SUPPORT/A2CHAT.UTH`, `SUPPORT/A2CHAT.COG` — BIN overlays
 
 ## Ollama
 

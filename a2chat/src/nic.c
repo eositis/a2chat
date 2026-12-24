@@ -15,7 +15,7 @@ static int load_file(const char *name)
     int extra;
 
     vec = 0;
-    f = fopen(name, "rb");
+    f = support_fopen(name);
     if (!f) {
         ui_print(name);
         ui_print(" not on disk");

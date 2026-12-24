@@ -34,6 +34,7 @@ FORCE = [
     "output_buffer", "_output_buffer",
     "abort_key", "_abort_key",
     "check_for_abort_key", "_input_check_for_abort_key",
+    "_w5100_pace", "_w5100_note_iic",
     "addysp", "addysp1",
     "_g_net_ok", "_g_cfg", "_g_slot",
 ]

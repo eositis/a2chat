@@ -28,12 +28,14 @@ uint8_t uth_probe(uint8_t slot)
     addr_hi = mode + 1;
     addr_lo = mode + 2;
     data = mode + 3;
+    w5100_note_iic();
     saved = *mode;
     *mode = 0x03; /* indirect + auto increment */
     *addr_hi = 0x00;
     *addr_lo = 0x17; /* RTR, power-on value 0x07D0 */
-    (void)*addr_lo;
+    w5100_pace();
     a = *data;
+    w5100_pace();
     b = *data;
     *mode = saved;
     return (uint8_t)(a == 0x07 && b == 0xD0);
@@ -120,6 +122,7 @@ int uth_send(const uint8_t *p, uint16_t len)
             snd = len;
         }
         for (i = 0; i < snd; i++) {
+            w5100_pace();
             *data = p[i];
         }
         p += snd;
@@ -143,6 +146,7 @@ uint8_t uth_recv(uint8_t *dst, uint8_t max)
         n = max;
     }
     for (i = 0; i < (uint8_t)n; i++) {
+        w5100_pace();
         dst[i] = *data;
     }
     w5100_receive_commit(n);

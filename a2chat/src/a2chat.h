@@ -6,17 +6,17 @@
 #include <stdio.h>
 #include <stddef.h>
 
-#define A2CHAT_BUILD 77
+#define A2CHAT_BUILD 81
 /* Increment A2CHAT_BUILD, A2CHAT_BUILD_STR, and A2CHAT_DATE on every
  * program change so the help row identifies the binary that is running.
- * make BUILD_TAG=c5 marks test builds: the help row then shows B77c5. */
+ * make BUILD_TAG=c5 marks test builds: the help row then shows B81c5. */
 #ifdef A2CHAT_BUILD_TAG
-#define A2CHAT_BUILD_STR "77" A2CHAT_BUILD_TAG
+#define A2CHAT_BUILD_STR "81" A2CHAT_BUILD_TAG
 #else
-#define A2CHAT_BUILD_STR "77"
+#define A2CHAT_BUILD_STR "81"
 #endif
 #define A2CHAT_VERSION "1.4"
-#define A2CHAT_DATE "11 November 2026"
+#define A2CHAT_DATE "24 December 2026"
 /* API= does not follow the port. 0 discovers OpenAI, then Ollama. */
 #define A2CHAT_API_AUTO 0
 #define A2CHAT_API_OPENAI 1
@@ -239,6 +239,9 @@ void path_join_prefix(char *dst, const char *in);
 void path_join_open(char *dst, const char *in);
 void prodos_leaf_name(char *dst, const char *in);
 unsigned est_secs_write(unsigned bytes);
+/* Support files live in SUPPORT/. Opens fall back to the launch directory. */
+char *support_path(const char *name);
+FILE *support_fopen(const char *name);
 
 int ollama_send(const char *user_text, const char *attach_path);
 int cmd_handle(char *line);

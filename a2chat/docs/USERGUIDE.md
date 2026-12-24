@@ -42,16 +42,28 @@ Copy `a2chat.po` (140K) or `a2chat.hdv` (8MB) onto a floppy, SmartPort image, or
 | `PRODOS` | Boot |
 | `A2CHAT.SYSTEM` | cc65 loader (ProDOS starts this if there is no `BASIC.SYSTEM`) |
 | `A2CHAT` | The program (BIN at `$0803`) |
+| `A2CHAT.LOG` | Chat history, created on the first reply |
+| `SUPPORT/` | Config, prompts, and overlays. Leave this folder in place. |
+
+Inside `SUPPORT/`:
+
+| File | Role |
+|------|------|
 | `A2CHAT.CFG` | Settings (text) |
 | `A2CHAT.TXT` | Short system prompt (text, editable) |
 | `A2SOFT.TXT` | Applesoft reference sent with every chat |
 | `A2CHAT.DTK` | Lists a tokenized BAS file when you `/load` it |
+| `A2CHAT.TOK` | Tokenizer used by `/save` of a BASIC listing |
+| `A2CHAT.UTH` / `A2CHAT.COG` | Network overlays |
+| `A2CHAT.LST` | Scratch listing from `/load` of a tokenized BAS file |
 
 **If you rebuilt with `make` / `make disk` / `make hd`:** the image always gets the *sample* `cfg/A2CHAT.CFG`. After copying the new image to the Apple, restore your real `HOST`, `MODEL`, `PREFIX`, and static `IP` if you use them.
 
-Edit `A2CHAT.CFG` with any ProDOS text editor, or from inside A2CHAT with `/config` (host, port, model, slot and stream only — PREFIX and IP are still edited in the file). Each prompt shows the current value in brackets; press Return to keep it.
+Edit `SUPPORT/A2CHAT.CFG` with any ProDOS text editor, or from inside A2CHAT with `/config` (host, port, model, slot and stream only — PREFIX and IP are still edited in the file). Each prompt shows the current value in brackets; press Return to keep it.
 
-`A2CHAT.TXT` and `A2SOFT.TXT` are sent as the system prompt on every chat. `A2CHAT.TXT` is the short instruction. `A2SOFT.TXT` is the Applesoft reference (line numbers, no `ELSE` or `WHILE`, and a single ```basic fence around a program). Edit either file next to the program. Changes apply on the next message. If `A2CHAT.TXT` is missing, A2CHAT uses a short built-in default and still sends `A2SOFT.TXT` when that file is present.
+`SUPPORT/A2CHAT.TXT` and `SUPPORT/A2SOFT.TXT` are sent as the system prompt on every chat. `A2CHAT.TXT` is the short instruction. `A2SOFT.TXT` is the Applesoft reference (line numbers, no `ELSE` or `WHILE`, and a single ```basic fence around a program). Edit either file in `SUPPORT/`. Changes apply on the next message. If `A2CHAT.TXT` is missing, A2CHAT uses a short built-in default and still sends `A2SOFT.TXT` when that file is present.
+
+Each chat asks the server to skip hidden thinking (`think: false` on native Ollama, `reasoning_effort: none` on OpenAI-compatible servers). The visible reply starts without a long reasoning pass.
 
 ## First boot
 
@@ -145,10 +157,11 @@ Under `PREFIX` (or the launch directory):
 
 | File | Role |
 |------|------|
-| `A2CHAT.CFG` | Settings (also next to the program if PREFIX is empty) |
-| `A2CHAT.TXT` | Short system prompt (next to the program) |
-| `A2SOFT.TXT` | Applesoft reference, sent with `A2CHAT.TXT` |
-| `A2CHAT.LOG` | Timestamped text history (`>YOU` / `>AI` plus clock), ProDOS **TXT** so editors can open it. Spliced into later POSTs. |
+| `SUPPORT/A2CHAT.CFG` | Settings |
+| `SUPPORT/A2CHAT.TXT` | Short system prompt |
+| `SUPPORT/A2SOFT.TXT` | Applesoft reference, sent with `A2CHAT.TXT` |
+| `SUPPORT/A2CHAT.LST` | Scratch listing from `/load` of a tokenized BAS file |
+| `A2CHAT.LOG` | Timestamped text history (`>YOU` / `>AI` plus clock), ProDOS **TXT** so editors can open it. Spliced into later POSTs. Stays next to the program. |
 | `/save` file | Last reply, with the ProDOS type you pick |
 
 There is no `A2CHAT.BOD` scratch file. Chat POST JSON lives in aux RAM.

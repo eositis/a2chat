@@ -116,7 +116,7 @@ static void feed_body(char ch)
 
 static uint16_t rx_last;
 static uint8_t rx_closed;
-static char rxwin[64];
+static char rxwin[32];
 
 uint16_t timer_jiffy(void);
 
